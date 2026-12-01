@@ -185,8 +185,10 @@ function verifiedBase(score,season,snapshot,key){
   if(x.event!=='none')cost-=20;
   return {x,cost};
  }).sort((a,b)=>a.cost-b.cost||a.x.n-b.x.n);
- // Choose only among credible near-matches, with independent but stable
- // variation driven by measured lawn condition and simulated day.
+ // Choose only among credible near-matches, with stable variation driven by
+ // measured lawn condition and simulated day. A/B may use separate members of
+ // the same near-match set so a comparison never becomes a duplicated photo.
+ // This is photographic sampling only: it does not add a treatment benefit.
  const best=scored[0].cost;
  const peers=scored.filter(v=>v.cost<=best+5);
  const conditionSeed=Math.floor(condition/6)+
@@ -198,10 +200,14 @@ function verifiedBase(score,season,snapshot,key){
   const hb=(b.x.n*37+phase*19+conditionSeed*13)%101;
   return ha-hb||a.x.n-b.x.n;
  });
- // Identical model states must use identical reference imagery. Once canopy,
- // roots or stress actually diverge, their condition seeds can select different photos.
+ // Keep the two comparison lanes condition-equivalent but photographically
+ // independent. The peer tolerance above is deliberately narrow; lane B only
+ // advances to another reviewed near-match and never crosses into a stronger
+ // vigor category merely to look different. For core aeration this selects the
+ // natural photographed BASE09/BASE10 alternatives—no procedural core overlay.
  const ranked=peers.map(v=>v.x);
- const selected=ranked[0];
+ const lane=key==='B'?1:0;
+ const selected=ranked[Math.min(lane,ranked.length-1)];
  const pick=selected,id='BASE'+String(pick.n).padStart(2,'0');
  return 'assets/turfarium/'+id+'/'+id+'.'+pick.ext;
 }
@@ -600,7 +606,7 @@ css.textContent+=' .photo-stage>.tf-season-on-photo,.photo-stage>.tf-visual-comp
 css.textContent+=' .photo-stage .tf-season-on-photo{position:absolute;bottom:9px;left:9px;z-index:30;pointer-events:none;padding:5px 9px;border-radius:8px;background:rgba(19,54,40,.88);color:white;font:700 12px/1.25 system-ui,sans-serif;box-shadow:0 2px 6px #0005} .photo-stage .tf-season-on-photo[data-season="winter"]{background:rgba(43,71,92,.91)} .photo-stage .tf-season-on-photo[data-season="fall"]{background:rgba(107,68,26,.91)} .photo-stage .tf-season-on-photo[data-season="summer"]{background:rgba(37,89,34,.91)}';
 if(!document.getElementById(css.id))document.head.appendChild(css);
 window.TurfariumVisualState={
- version:'3.21',states:STATES,score,refresh,refreshAll:boot,
+ version:'3.22',states:STATES,score,refresh,refreshAll:boot,
  diagnose:(key)=>{const snapshot=snapshotFor(key);const raw=scoreFrom(snapshot);const day=Number(snapshot.day??dayFor(key))||0;const month=monthFor(key,snapshot);const offset=month>=2&&month<=4?Math.round(16*Math.max(0,1-day/90)):0;const adjusted=clamp(raw-offset,0,100);const index=stateForScore(adjusted);return {key,day,season:SEASONS[month],rawScore:raw,adjustedScore:adjusted,unhysterizedState:STATES[index].id,expectedAsset:imageUrl(index,SEASONS[month]),snapshot,rendered:window.TurfariumVisualState.getStatus(key)};},
  compare:()=>({A:window.TurfariumVisualState.diagnose('A'),B:window.TurfariumVisualState.diagnose('B')}),
  showReplayFrame:(frames)=>{for(const key of ['A','B']){if(!frames?.[key])continue;replaySnapshots.set(key,frames[key]);const stage=elements(key).stage;if(stage){stage.dataset.tfPhotoSignature='';stage.dataset.tfPhotoReady='0';}lastState.delete(key);refresh(key);}},
