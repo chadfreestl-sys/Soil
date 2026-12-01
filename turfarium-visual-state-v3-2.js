@@ -149,13 +149,29 @@ function verifiedBase(score,season,snapshot,key){
  // core holes; BASE08 is the reviewed no-hole counterpart. This keeps the disturbance
  // visible without making the liquid-aerated lawn look thinner or dormant.
  const otherKey=key==='A'?'B':'A';
- const other=snapshotFor(otherKey)||{};
+ const comparisonCandidate=s.hasCoreAeration||s.hasLiquidAeration;
+ const other=comparisonCandidate?(snapshotFor(otherKey)||{}):{};
  const otherAeration=other.aerationActive===true||other.recentCoreAeration===true;
- const otherScore=scoreFrom(other);
- const otherBand=otherScore<43?'low':otherScore<73?'mid':'high';
- if(season==='spring'&&band==='mid'&&otherBand==='mid'&&aeration!==otherAeration){
+ const isAerationComparison=(s.hasCoreAeration&&other.hasLiquidAeration)||
+  (s.hasLiquidAeration&&other.hasCoreAeration);
+ if(isAerationComparison&&aeration!==otherAeration){
   const pairedId=aeration?'BASE09':'BASE08';
   return 'assets/turfarium/'+pairedId+'/'+pairedId+'.webp';
+ }
+ // After the seven-day disturbance window, keep both treatment lanes in a
+ // dedicated condition-equivalent pair at every displayed season/vigor stage.
+ if(isAerationComparison){
+  // Hand-reviewed photographs with matched season, broad canopy condition,
+  // weed load, root presentation, lighting and framing. No hole overlay.
+  const pairs={
+   spring:{low:[3,4],mid:[1,2],high:[24,28]},
+   summer:{low:[74,76],mid:[71,72],high:[84,85]},
+   fall:{low:[13,17],mid:[42,43],high:[41,53]},
+   winter:{low:[89,19],mid:[90,18],high:[91,56]}
+  };
+  const n=pairs[season]?.[band]?.[key==='B'?1:0];
+  const item=BASE88.find(x=>x.n===n);
+  if(item){const id='BASE'+String(n).padStart(2,'0');return 'assets/turfarium/'+id+'/'+id+'.'+item.ext}
  }
  const eligible=BASE88.filter(x=>{
   if(x.season!=='any'&&x.season!==season)return false;
@@ -607,7 +623,7 @@ css.textContent+=' .photo-stage>.tf-season-on-photo,.photo-stage>.tf-visual-comp
 css.textContent+=' .photo-stage .tf-season-on-photo{position:absolute;bottom:9px;left:9px;z-index:30;pointer-events:none;padding:5px 9px;border-radius:8px;background:rgba(19,54,40,.88);color:white;font:700 12px/1.25 system-ui,sans-serif;box-shadow:0 2px 6px #0005} .photo-stage .tf-season-on-photo[data-season="winter"]{background:rgba(43,71,92,.91)} .photo-stage .tf-season-on-photo[data-season="fall"]{background:rgba(107,68,26,.91)} .photo-stage .tf-season-on-photo[data-season="summer"]{background:rgba(37,89,34,.91)}';
 if(!document.getElementById(css.id))document.head.appendChild(css);
 window.TurfariumVisualState={
- version:'3.25',states:STATES,score,refresh,refreshAll:boot,
+ version:'3.26',states:STATES,score,refresh,refreshAll:boot,
  diagnose:(key)=>{const snapshot=snapshotFor(key);const raw=scoreFrom(snapshot);const day=Number(snapshot.day??dayFor(key))||0;const month=monthFor(key,snapshot);const offset=month>=2&&month<=4?Math.round(16*Math.max(0,1-day/90)):0;const adjusted=clamp(raw-offset,0,100);const index=stateForScore(adjusted);return {key,day,season:SEASONS[month],rawScore:raw,adjustedScore:adjusted,unhysterizedState:STATES[index].id,expectedAsset:imageUrl(index,SEASONS[month]),snapshot,rendered:window.TurfariumVisualState.getStatus(key)};},
  compare:()=>({A:window.TurfariumVisualState.diagnose('A'),B:window.TurfariumVisualState.diagnose('B')}),
  showReplayFrame:(frames)=>{for(const key of ['A','B']){if(!frames?.[key])continue;replaySnapshots.set(key,frames[key]);const stage=elements(key).stage;if(stage){stage.dataset.tfPhotoSignature='';stage.dataset.tfPhotoReady='0';}lastState.delete(key);refresh(key);}},
