@@ -137,7 +137,7 @@ function verifiedBase(score,season,snapshot,key){
  const rain=s.rainActive===true;
  // Irrigation changes moisture immediately, but must not swap in a different whole-lawn\n // reference photograph before modeled plant growth has had time to respond.\n const irrigation=false;
  const storm=s.stormActive===true;
- // Core aeration is a temporary physical disturbance overlay, not a reason to\n // replace the entire lawn/root reference photograph.\n const aeration=false;
+ // Core aeration is a temporary physical disturbance overlay, not a reason to\n // replace the entire lawn/root reference photograph.\n const aeration=s.aerationActive===true||s.recentCoreAeration===true;
  const wet=Number.isFinite(moisture)&&moisture>=88&&Number.isFinite(oxygen)&&oxygen<35;
  const band=score<43?'low':score<73?'mid':'high';
  const eligible=BASE88.filter(x=>{
@@ -630,7 +630,7 @@ css.textContent+=' .photo-stage>.tf-season-on-photo,.photo-stage>.tf-visual-comp
 css.textContent+=' .photo-stage .tf-season-on-photo{position:absolute;bottom:9px;left:9px;z-index:30;pointer-events:none;padding:5px 9px;border-radius:8px;background:rgba(19,54,40,.88);color:white;font:700 12px/1.25 system-ui,sans-serif;box-shadow:0 2px 6px #0005} .photo-stage .tf-season-on-photo[data-season="winter"]{background:rgba(43,71,92,.91)} .photo-stage .tf-season-on-photo[data-season="fall"]{background:rgba(107,68,26,.91)} .photo-stage .tf-season-on-photo[data-season="summer"]{background:rgba(37,89,34,.91)}';
 if(!document.getElementById(css.id))document.head.appendChild(css);
 window.TurfariumVisualState={
- version:'3.17',states:STATES,score,refresh,refreshAll:boot,
+ version:'3.18',states:STATES,score,refresh,refreshAll:boot,
  diagnose:(key)=>{const snapshot=snapshotFor(key);const raw=scoreFrom(snapshot);const day=Number(snapshot.day??dayFor(key))||0;const month=monthFor(key,snapshot);const offset=month>=2&&month<=4?Math.round(16*Math.max(0,1-day/90)):0;const adjusted=clamp(raw-offset,0,100);const index=stateForScore(adjusted);return {key,day,season:SEASONS[month],rawScore:raw,adjustedScore:adjusted,unhysterizedState:STATES[index].id,expectedAsset:imageUrl(index,SEASONS[month]),snapshot,rendered:window.TurfariumVisualState.getStatus(key)};},
  compare:()=>({A:window.TurfariumVisualState.diagnose('A'),B:window.TurfariumVisualState.diagnose('B')}),
  showReplayFrame:(frames)=>{for(const key of ['A','B']){if(!frames?.[key])continue;replaySnapshots.set(key,frames[key]);const stage=elements(key).stage;if(stage){stage.dataset.tfPhotoSignature='';stage.dataset.tfPhotoReady='0';}lastState.delete(key);refresh(key);}},
