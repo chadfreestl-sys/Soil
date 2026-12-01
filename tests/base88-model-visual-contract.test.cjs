@@ -5,7 +5,7 @@ const lab=fs.readFileSync('lab.html','utf8');
 const match=engine.match(/const BASE88=(\[.*?\]);\nfunction verifiedBase\(score,season,snapshot,key\)\{[\s\S]*?\n\}\nasync function imageFor/);
 assert(match,'selector block');
 const js=match[0].replace(/\nasync function imageFor$/,'');
-const ctx={Number,Math,String};vm.createContext(ctx);
+const ctx={Number,Math,String,snapshotFor:()=>({}),scoreFrom:s=>Number(s?.vigor)||50};vm.createContext(ctx);
 vm.runInContext(js+'\nthis.pick=verifiedBase;this.entries=BASE88;',ctx);
 assert.equal(ctx.entries.length,96);
 assert.equal(numberWinter(),89,'winter low-vigor asset registered');
@@ -25,6 +25,26 @@ const baseline={day:30,canopyCover:48,tillerDensity:45,rootMass:38,weedPressure:
 const labelOnly={...baseline,treatment:'highN',fertilizerApplied:true};
 assert.equal(pick(50,'spring',baseline,'A'),pick(50,'spring',labelOnly,'A'),
  'fertilizer label alone must not change the image');
+
+// Core-versus-liquid video contract: photographed holes exist only on the
+// core lane for days 0-7; later frames use distinct hand-matched lane pairs.
+ctx.snapshotFor=key=>ctx.other[key];
+for(const day of [0,7]){
+ ctx.other={
+  A:{day,recentCoreAeration:true,hasCoreAeration:true,hasLiquidAeration:false,canopyCover:50,tillerDensity:40},
+  B:{day,recentCoreAeration:false,hasCoreAeration:false,hasLiquidAeration:true,canopyCover:50,tillerDensity:40}
+ };
+ assert.equal(number(pick(25,'spring',ctx.other.A,'A')),9,'core lane keeps photographed holes at day '+day);
+ assert.equal(number(pick(25,'spring',ctx.other.B,'B')),8,'liquid lane has no holes at day '+day);
+}
+for(const [season,expected] of Object.entries({spring:[1,2],summer:[71,72],fall:[42,43],winter:[90,18]})){
+ ctx.other={
+  A:{day:30,hasCoreAeration:true,hasLiquidAeration:false,canopyCover:60,tillerDensity:55},
+  B:{day:30,hasCoreAeration:false,hasLiquidAeration:true,canopyCover:60,tillerDensity:55}
+ };
+ assert.deepEqual([number(pick(58,season,ctx.other.A,'A')),number(pick(58,season,ctx.other.B,'B'))],expected,
+  season+' mid-vigor comparison pair');
+}
 const recovered={...baseline,day:90,canopyCover:83,tillerDensity:78,rootMass:75,weedPressure:8};
 const stressed={...baseline,day:90,canopyCover:18,tillerDensity:22,rootMass:18,weedPressure:75};
 const recoveredImage=pick(86,'spring',recovered,'A');
