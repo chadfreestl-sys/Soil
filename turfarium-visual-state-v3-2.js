@@ -137,7 +137,7 @@ function verifiedBase(score,season,snapshot,key){
  const rain=s.rainActive===true;
  // Irrigation changes moisture immediately, but must not swap in a different whole-lawn\n // reference photograph before modeled plant growth has had time to respond.\n const irrigation=false;
  const storm=s.stormActive===true;
- const aeration=s.aerationActive===true||s.recentCoreAeration===true;
+ // Core aeration is a temporary physical disturbance overlay, not a reason to\n // replace the entire lawn/root reference photograph.\n const aeration=false;
  const wet=Number.isFinite(moisture)&&moisture>=88&&Number.isFinite(oxygen)&&oxygen<35;
  const band=score<43?'low':score<73?'mid':'high';
  const eligible=BASE88.filter(x=>{
@@ -399,6 +399,24 @@ async function refresh(key){
  // A separate canopy-only layer makes the continuous modeled response visible
  // without recoloring soil or inventing new root/earthworm positions.
  // Its strength follows the absolute per-lawn plant state, not treatment labels.
+ // Mechanical core aeration is rendered over the same underlying lawn photo.
+ // This preserves a fair A/B baseline: plugs/channels fade away without
+ // inventing different roots, weeds, organisms or lighting.
+ let aerationOverlay=stage.querySelector('.tf-core-aeration-overlay');
+ if(!aerationOverlay){
+  aerationOverlay=document.createElement('div');
+  aerationOverlay.className='tf-core-aeration-overlay';
+  aerationOverlay.setAttribute('aria-hidden','true');
+  stage.appendChild(aerationOverlay);
+ }
+ const coreAerationVisible=snapshot.aerationActive===true||snapshot.recentCoreAeration===true;
+ const aerationAgeRaw=Number(snapshot.daysSinceCoreAeration??snapshot.coreAerationAge??snapshot.daysSinceAeration);
+ const aerationAge=Number.isFinite(aerationAgeRaw)?Math.max(0,aerationAgeRaw):0;
+ const aerationFade=coreAerationVisible?clamp(1-aerationAge/30,.18,1):0;
+ aerationOverlay.style.opacity=aerationFade.toFixed(3);
+ aerationOverlay.hidden=!coreAerationVisible;
+ aerationOverlay.dataset.tfCoreAeration=coreAerationVisible?'visible':'none';
+ aerationOverlay.dataset.tfAerationAge=String(aerationAge);
  let canopyLayer=stage.querySelector('.tf-canopy-response');
  if(!canopyLayer){
   canopyLayer=document.createElement('div');
@@ -592,6 +610,7 @@ css.textContent='.photo-stage{position:relative}'+
  '.tf-visual-indicator[data-tf-image-unavailable="1"]{color:#a1382d}'+
  '@media(prefers-reduced-motion:reduce){.photo-stage>img.tf-state-photo{transition:none!important}}';
 css.textContent+=' .photo-stage>img.tf-photo-interpolation{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:2;pointer-events:none;opacity:0;transition:opacity 1.5s ease-out}';
+css.textContent+=' .photo-stage>.tf-core-aeration-overlay{position:absolute;inset:0;z-index:5;pointer-events:none;transition:opacity 2.2s ease-out;background:radial-gradient(ellipse at 12% 25%,rgba(62,34,16,.92) 0 1.8%,rgba(116,72,38,.82) 2% 3.2%,transparent 3.5%),radial-gradient(ellipse at 32% 24%,rgba(62,34,16,.92) 0 1.8%,rgba(116,72,38,.82) 2% 3.2%,transparent 3.5%),radial-gradient(ellipse at 52% 25%,rgba(62,34,16,.92) 0 1.8%,rgba(116,72,38,.82) 2% 3.2%,transparent 3.5%),radial-gradient(ellipse at 72% 24%,rgba(62,34,16,.92) 0 1.8%,rgba(116,72,38,.82) 2% 3.2%,transparent 3.5%),radial-gradient(ellipse at 91% 25%,rgba(62,34,16,.92) 0 1.8%,rgba(116,72,38,.82) 2% 3.2%,transparent 3.5%),repeating-linear-gradient(90deg,transparent 0 10%,rgba(35,20,10,.72) 10.8% 12.2%,transparent 13% 20%);mask-image:linear-gradient(to bottom,transparent 0%,#000 22%,#000 68%,transparent 78%);-webkit-mask-image:linear-gradient(to bottom,transparent 0%,#000 22%,#000 68%,transparent 78%)}';
 css.textContent+=' .photo-stage>.tf-canopy-response{position:absolute;inset:0;z-index:4;pointer-events:none;transition:background 2.5s ease-out}';
 css.textContent+=' .photo-stage>.tf-canopy-optics{position:absolute;inset:0;z-index:3;pointer-events:none;mask-image:linear-gradient(to bottom,#000 0%,#000 18%,transparent 43%);-webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 18%,transparent 43%);transition:backdrop-filter 2.5s ease-out}';
 css.textContent+=' .photo-stage>.tf-soil-moisture-optics{position:absolute;inset:0;z-index:3;pointer-events:none;mask-image:linear-gradient(to bottom,transparent 38%,#000 61%,#000 100%);-webkit-mask-image:linear-gradient(to bottom,transparent 38%,#000 61%,#000 100%);transition:background 2.5s ease-out}';
@@ -600,7 +619,7 @@ css.textContent+=' .photo-stage>.tf-season-on-photo,.photo-stage>.tf-visual-comp
 css.textContent+=' .photo-stage .tf-season-on-photo{position:absolute;bottom:9px;left:9px;z-index:30;pointer-events:none;padding:5px 9px;border-radius:8px;background:rgba(19,54,40,.88);color:white;font:700 12px/1.25 system-ui,sans-serif;box-shadow:0 2px 6px #0005} .photo-stage .tf-season-on-photo[data-season="winter"]{background:rgba(43,71,92,.91)} .photo-stage .tf-season-on-photo[data-season="fall"]{background:rgba(107,68,26,.91)} .photo-stage .tf-season-on-photo[data-season="summer"]{background:rgba(37,89,34,.91)}';
 if(!document.getElementById(css.id))document.head.appendChild(css);
 window.TurfariumVisualState={
- version:'3.14',states:STATES,score,refresh,refreshAll:boot,
+ version:'3.15',states:STATES,score,refresh,refreshAll:boot,
  diagnose:(key)=>{const snapshot=snapshotFor(key);const raw=scoreFrom(snapshot);const day=Number(snapshot.day??dayFor(key))||0;const month=monthFor(key,snapshot);const offset=month>=2&&month<=4?Math.round(16*Math.max(0,1-day/90)):0;const adjusted=clamp(raw-offset,0,100);const index=stateForScore(adjusted);return {key,day,season:SEASONS[month],rawScore:raw,adjustedScore:adjusted,unhysterizedState:STATES[index].id,expectedAsset:imageUrl(index,SEASONS[month]),snapshot,rendered:window.TurfariumVisualState.getStatus(key)};},
  compare:()=>({A:window.TurfariumVisualState.diagnose('A'),B:window.TurfariumVisualState.diagnose('B')}),
  showReplayFrame:(frames)=>{for(const key of ['A','B']){if(!frames?.[key])continue;replaySnapshots.set(key,frames[key]);const stage=elements(key).stage;if(stage){stage.dataset.tfPhotoSignature='';stage.dataset.tfPhotoReady='0';}lastState.delete(key);refresh(key);}},
