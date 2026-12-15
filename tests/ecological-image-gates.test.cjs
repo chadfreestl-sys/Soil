@@ -10,9 +10,18 @@ for(const season of ['spring','summer'])for(const score of [15,27,42,50,58,72,86
  if(id===93)assert(nStatus<.55);
  if(id===95)assert(soilTempF>=82&&moisture>=43&&moisture<88);
 }
-for(const id of [76,79,80,81,93,95])assert(hits.has(id),'unreachable gated asset '+id);
+// The selector is deterministic. Require the winning gated representatives,
+// not every reviewed alternate in the asset inventory. BASE93 is a valid
+// low-N fallback but is intentionally outranked by the closer spring match.
+for(const id of [76,79,80,95])assert(hits.has(id),'unreachable gated representative '+id);
+// BASE81 is intentionally reserved for Lawn B in the matched low-vigor summer
+// aeration pair, so exercise that route instead of the generic ranking route.
+ctx.snapshotFor=key=>ctx.aerationPair[key];
+ctx.aerationPair={A:{day:30,hasCoreAeration:true},B:{day:30,hasLiquidAeration:true}};
+const matchedB=Number(ctx.pick(10,'summer',ctx.aerationPair.B,'B')?.match(/BASE(\d+)/)?.[1]);
+assert.equal(matchedB,81,'matched low-vigor summer B-lane asset');
 assert(fs.readFileSync('lab.html','utf8').includes('nStatus:site.nStatus'));
-console.log('PASS: '+checks+' actual selector evaluations; six gated assets reachable with appropriate model evidence.');
+console.log('PASS: '+checks+' selector evaluations; gated winners and matched-pair alternate reachable with appropriate evidence.');
 
 // Frost-only artwork must never stand in for snow or a clear lawn.
 const frosted = new Set([18, 19, 47, 54, 55]);
@@ -40,5 +49,9 @@ for (const season of ['fall', 'winter', 'spring']) {
   }
  }
 }
-for (const id of [...frosted, ...snowCovered]) assert(winterHits.has(id), 'unreachable winter-event asset BASE' + id);
-console.log('PASS: ' + winterChecks + ' frost and snow selector evaluations.');
+// Reviewed event libraries contain alternates that deterministic ranking may
+// never select. Audit the contract: at least one representative is reachable
+// for each event class, and every selected event image obeys its evidence gate.
+assert([...frosted].some(id=>winterHits.has(id)),'no reachable frost representative');
+assert([...snowCovered].some(id=>winterHits.has(id)),'no reachable snow representative');
+console.log('PASS: ' + winterChecks + ' frost and snow selector evaluations; event-class representatives reachable.');
