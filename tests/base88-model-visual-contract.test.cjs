@@ -49,7 +49,7 @@ for(const [season,expected] of Object.entries({spring:[29,30],summer:[71,72],fal
 // on the other lane must stay in the same reviewed pair instead of triggering
 // an independently ranked photograph.
 for(const [season,pairs] of Object.entries({
- spring:[[3,4],[3,4],[3,4],[29,30],[29,30],[24,28],[24,28],[24,28]],
+ spring:[[3,4],[3,4],[3,4],[29,30],[29,30],[29,30],[29,30],[29,30]],
  summer:[[80,81],[80,81],[74,76],[74,76],[71,72],[84,85],[84,85],[86,87]],
  fall:[[13,17],[13,17],[13,17],[42,43],[42,43],[41,53],[41,53],[41,53]],
  winter:[[89,90],[89,90],[89,90],[90,91],[90,91],[90,91],[90,91],[90,91]]
@@ -71,8 +71,8 @@ assert.deepEqual([number(pick(78.7,'summer',ctx.other.A,'A')),number(pick(78.6,'
 // reproduce the near-equal Day 0/37/67/97 states observed on mobile.
 for(const sample of [
  {day:0,season:'spring',scoreA:42,scoreB:41.5,expected:[3,4]},
- {day:37,season:'spring',scoreA:72,scoreB:72.1,expected:[24,28]},
- {day:67,season:'spring',scoreA:75.1,scoreB:75.1,expected:[24,28]},
+ {day:37,season:'spring',scoreA:72,scoreB:72.1,expected:[29,30]},
+ {day:67,season:'spring',scoreA:75.1,scoreB:75.1,expected:[29,30]},
  {day:97,season:'summer',scoreA:77.9,scoreB:77.9,expected:[84,85]}
 ]){
  ctx.other={

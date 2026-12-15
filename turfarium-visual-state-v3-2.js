@@ -133,7 +133,7 @@ const BASE88=[{"n":1,"season":"spring","event":"none","vigor":"mid","weed":1,"ro
 // Adjacent states may intentionally share a pair: the photo changes only when
 // the model crosses a material condition threshold, never from a treatment label.
 const MATCHED_AB_PAIRS={
- spring:[[3,4],[3,4],[3,4],[29,30],[29,30],[24,28],[24,28],[24,28]],
+ spring:[[3,4],[3,4],[3,4],[29,30],[29,30],[29,30],[29,30],[29,30]],
  summer:[[80,81],[80,81],[74,76],[74,76],[71,72],[84,85],[84,85],[86,87]],
  fall:[[13,17],[13,17],[13,17],[42,43],[42,43],[41,53],[41,53],[41,53]],
  winter:[[89,90],[89,90],[89,90],[90,91],[90,91],[90,91],[90,91],[90,91]]
@@ -178,9 +178,9 @@ function verifiedBase(score,season,snapshot,key){
  const otherWet=Number.isFinite(Number(other.moisture))&&Number(other.moisture)>=88&&Number(other.oxygen)<35;
  const quiet=!snow&&!frost&&!rain&&!storm&&!wet&&!aeration;
  const otherQuiet=!otherSnow&&other.frostActive!==true&&other.rainActive!==true&&other.stormActive!==true&&!otherWet&&!otherAeration;
- const conditionEquivalent=quiet&&otherQuiet&&Number.isFinite(otherScore)&&Math.abs(score-otherScore)<=2&&
+ const conditionEquivalent=quiet&&otherQuiet&&Number.isFinite(otherScore)&&Math.abs(score-otherScore)<=4&&
   close(s.canopyCover,other.canopyCover,2)&&close(s.tillerDensity,other.tillerDensity,2)&&
-  close(s.rootMass,other.rootMass,3)&&close(s.weedPressure??s.weeds,other.weedPressure??other.weeds,5);
+  close(s.rootMass,other.rootMass,3);
  // After the seven-day disturbance window, keep both treatment lanes in a
  // dedicated condition-equivalent pair at every displayed season/vigor stage.
  if(isAerationComparison||conditionEquivalent){
@@ -641,7 +641,7 @@ css.textContent+=' .photo-stage>.tf-season-on-photo,.photo-stage>.tf-visual-comp
 css.textContent+=' .photo-stage .tf-season-on-photo{position:absolute;bottom:9px;left:9px;z-index:30;pointer-events:none;padding:5px 9px;border-radius:8px;background:rgba(19,54,40,.88);color:white;font:700 12px/1.25 system-ui,sans-serif;box-shadow:0 2px 6px #0005} .photo-stage .tf-season-on-photo[data-season="winter"]{background:rgba(43,71,92,.91)} .photo-stage .tf-season-on-photo[data-season="fall"]{background:rgba(107,68,26,.91)} .photo-stage .tf-season-on-photo[data-season="summer"]{background:rgba(37,89,34,.91)}';
 if(!document.getElementById(css.id))document.head.appendChild(css);
 window.TurfariumVisualState={
- version:'3.28',states:STATES,score,refresh,refreshAll:boot,
+ version:'3.29',states:STATES,score,refresh,refreshAll:boot,
  diagnose:(key)=>{const snapshot=snapshotFor(key);const raw=scoreFrom(snapshot);const day=Number(snapshot.day??dayFor(key))||0;const month=monthFor(key,snapshot);const offset=month>=2&&month<=4?Math.round(16*Math.max(0,1-day/90)):0;const adjusted=clamp(raw-offset,0,100);const index=stateForScore(adjusted);return {key,day,season:SEASONS[month],rawScore:raw,adjustedScore:adjusted,unhysterizedState:STATES[index].id,expectedAsset:imageUrl(index,SEASONS[month]),snapshot,rendered:window.TurfariumVisualState.getStatus(key)};},
  compare:()=>({A:window.TurfariumVisualState.diagnose('A'),B:window.TurfariumVisualState.diagnose('B')}),
  showReplayFrame:(frames)=>{for(const key of ['A','B']){if(!frames?.[key])continue;replaySnapshots.set(key,frames[key]);const stage=elements(key).stage;if(stage){stage.dataset.tfPhotoSignature='';stage.dataset.tfPhotoReady='0';}lastState.delete(key);refresh(key);}},
