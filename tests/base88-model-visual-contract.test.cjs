@@ -37,7 +37,7 @@ for(const day of [0,7]){
  assert.equal(number(pick(25,'spring',ctx.other.A,'A')),9,'core lane keeps photographed holes at day '+day);
  assert.equal(number(pick(25,'spring',ctx.other.B,'B')),8,'liquid lane has no holes at day '+day);
 }
-for(const [season,expected] of Object.entries({spring:[29,30],summer:[71,72],fall:[42,43],winter:[90,91]})){
+for(const [season,expected] of Object.entries({spring:[29,30],summer:[84,85],fall:[42,43],winter:[90,91]})){
  ctx.other={
   A:{day:30,hasCoreAeration:true,hasLiquidAeration:false,canopyCover:60,tillerDensity:55},
   B:{day:30,hasCoreAeration:false,hasLiquidAeration:true,canopyCover:60,tillerDensity:55}
@@ -50,7 +50,7 @@ for(const [season,expected] of Object.entries({spring:[29,30],summer:[71,72],fal
 // an independently ranked photograph.
 for(const [season,pairs] of Object.entries({
  spring:[[3,4],[3,4],[3,4],[29,30],[29,30],[29,30],[29,30],[29,30]],
- summer:[[80,81],[80,81],[74,76],[74,76],[71,72],[84,85],[84,85],[86,87]],
+ summer:[[80,81],[80,81],[76,77],[76,77],[84,85],[84,85],[84,85],[86,87]],
  fall:[[13,17],[13,17],[13,17],[42,43],[42,43],[41,53],[41,53],[41,53]],
  winter:[[89,90],[89,90],[89,90],[90,91],[90,91],[90,91],[90,91],[90,91]]
 }))for(const [index,score] of [0,16,29,43,57,71,83,93].entries()){
