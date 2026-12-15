@@ -67,6 +67,23 @@ ctx.other={
 };
 assert.deepEqual([number(pick(78.7,'summer',ctx.other.A,'A')),number(pick(78.6,'summer',ctx.other.B,'B'))],[84,85],
  'Day 90 near-equal high-vigor lawns use the dedicated matched summer pair');
+// The ordinary Conventional/Biological lanes use the same protection. These
+// reproduce the near-equal Day 0/37/67/97 states observed on mobile.
+for(const sample of [
+ {day:0,season:'spring',scoreA:42,scoreB:41.5,expected:[3,4]},
+ {day:37,season:'spring',scoreA:72,scoreB:72.1,expected:[24,28]},
+ {day:67,season:'spring',scoreA:75.1,scoreB:75.1,expected:[24,28]},
+ {day:97,season:'summer',scoreA:77.9,scoreB:77.9,expected:[84,85]}
+]){
+ ctx.other={
+  A:{day:sample.day,vigor:sample.scoreA,canopyCover:70,tillerDensity:68,rootMass:60,weedPressure:20},
+  B:{day:sample.day,vigor:sample.scoreB,canopyCover:70,tillerDensity:68,rootMass:60.2,weedPressure:20}
+ };
+ assert.deepEqual([
+  number(pick(sample.scoreA,sample.season,ctx.other.A,'A')),
+  number(pick(sample.scoreB,sample.season,ctx.other.B,'B'))
+ ],sample.expected,'ordinary near-equal A/B pair at day '+sample.day);
+}
 const recovered={...baseline,day:90,canopyCover:83,tillerDensity:78,rootMass:75,weedPressure:8};
 const stressed={...baseline,day:90,canopyCover:18,tillerDensity:22,rootMass:18,weedPressure:75};
 const recoveredImage=pick(86,'spring',recovered,'A');
