@@ -2,7 +2,7 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const engine=fs.readFileSync('turfarium-visual-state-v3-2.js','utf8');
 const lab=fs.readFileSync('lab.html','utf8');
-const match=engine.match(/const BASE88=(\[.*?\]);\nfunction verifiedBase\(score,season,snapshot,key\)\{[\s\S]*?\n\}\nasync function imageFor/);
+const match=engine.match(/const BASE88=(\[.*?\]);[\s\S]*?\nfunction verifiedBase\(score,season,snapshot,key\)\{[\s\S]*?\n\}\nasync function imageFor/);
 assert(match,'selector block');
 const js=match[0].replace(/\nasync function imageFor$/,'');
 const ctx={Number,Math,String,snapshotFor:()=>({}),scoreFrom:s=>Number(s?.vigor)||50};vm.createContext(ctx);
@@ -37,7 +37,7 @@ for(const day of [0,7]){
  assert.equal(number(pick(25,'spring',ctx.other.A,'A')),9,'core lane keeps photographed holes at day '+day);
  assert.equal(number(pick(25,'spring',ctx.other.B,'B')),8,'liquid lane has no holes at day '+day);
 }
-for(const [season,expected] of Object.entries({spring:[1,2],summer:[71,72],fall:[42,43],winter:[90,18]})){
+for(const [season,expected] of Object.entries({spring:[29,30],summer:[71,72],fall:[42,43],winter:[90,91]})){
  ctx.other={
   A:{day:30,hasCoreAeration:true,hasLiquidAeration:false,canopyCover:60,tillerDensity:55},
   B:{day:30,hasCoreAeration:false,hasLiquidAeration:true,canopyCover:60,tillerDensity:55}
@@ -45,6 +45,28 @@ for(const [season,expected] of Object.entries({spring:[1,2],summer:[71,72],fall:
  assert.deepEqual([number(pick(58,season,ctx.other.A,'A')),number(pick(58,season,ctx.other.B,'B'))],expected,
   season+' mid-vigor comparison pair');
 }
+// All eight visual stages have an explicit, distinct pair. A near-equal score
+// on the other lane must stay in the same reviewed pair instead of triggering
+// an independently ranked photograph.
+for(const [season,pairs] of Object.entries({
+ spring:[[3,4],[3,4],[3,4],[29,30],[29,30],[24,28],[24,28],[24,28]],
+ summer:[[80,81],[80,81],[74,76],[74,76],[71,72],[84,85],[84,85],[86,87]],
+ fall:[[13,17],[13,17],[13,17],[42,43],[42,43],[41,53],[41,53],[41,53]],
+ winter:[[89,90],[89,90],[89,90],[90,91],[90,91],[90,91],[90,91],[90,91]]
+}))for(const [index,score] of [0,16,29,43,57,71,83,93].entries()){
+ ctx.other={
+  A:{day:90,hasCoreAeration:true,canopyCover:score,tillerDensity:score},
+  B:{day:90,hasLiquidAeration:true,canopyCover:score+.1,tillerDensity:score+.1}
+ };
+ assert.deepEqual([number(pick(score,season,ctx.other.A,'A')),number(pick(score+.1,season,ctx.other.B,'B'))],pairs[index],
+  season+' stage '+index+' matched pair');
+}
+ctx.other={
+ A:{day:90,hasCoreAeration:true,canopyCover:78.7,tillerDensity:78.7},
+ B:{day:90,hasLiquidAeration:true,canopyCover:78.6,tillerDensity:78.6}
+};
+assert.deepEqual([number(pick(78.7,'summer',ctx.other.A,'A')),number(pick(78.6,'summer',ctx.other.B,'B'))],[84,85],
+ 'Day 90 near-equal high-vigor lawns use the dedicated matched summer pair');
 const recovered={...baseline,day:90,canopyCover:83,tillerDensity:78,rootMass:75,weedPressure:8};
 const stressed={...baseline,day:90,canopyCover:18,tillerDensity:22,rootMass:18,weedPressure:75};
 const recoveredImage=pick(86,'spring',recovered,'A');
@@ -64,7 +86,8 @@ for(const season of ['spring','summer','fall','winter'])for(const score of [5,25
 assert(![6,7].includes(number(pick(35,'spring',{moisture:50,oxygen:70}))));
 assert([6,7].includes(number(pick(35,'spring',{moisture:95,oxygen:12}))), 'waterlogging must be eligible and prioritized');
 assert([9,10].includes(number(pick(45,'spring',{recentCoreAeration:true,moisture:55,oxygen:60}))), 'aeration event');
-assert([63,70,75].includes(number(pick(70,'summer',{irrigationActive:true,moisture:55,oxygen:60}))), 'irrigation event');
+assert(![63,70,75].includes(number(pick(70,'summer',{irrigationActive:true,moisture:55,oxygen:60}))),
+ 'irrigation label alone must not swap the whole-lawn photograph');
 assert(lab.includes("r.type==='irrigate'&&day-r.day>=0&&day-r.day<=1"),'irrigation tied to application record');
 assert(lab.includes("r.type==='aerate'&&day-r.day>=0&&day-r.day<=7"),'aeration tied to application record');
 assert(lab.includes('soilGood:site.good.slice()'),'canonical microbial guilds available');
